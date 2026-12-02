@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", sans-serif;
+  --font-display: "Syne", sans-serif;
+  --font-mono: "Poppins", sans-serif;
+  --color-obsidian: #07070A;
+  --color-charcoal: #101016;
+  --color-surface: #15151E;
+  --color-surface-elevated: #1B1B26;
+  --color-hairline: #262635;
+  --color-accent-purple: #7C3AED;
+  --color-accent-blue: #3B82F6;
+}
+
+@layer base {
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  table,
+  code,
+  pre {
+    font-family: "Poppins", sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Syne", sans-serif;
+  }
+
+  html {
+    background-color: #07070a;
+    color: #f8fafc;
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+
+  body {
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+    overflow-x: hidden;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

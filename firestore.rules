@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'eagleath79083@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'defaultBudgetInr', 'primaryUsage', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('defaultBudgetInr' in data) || (data.defaultBudgetInr is number && data.defaultBudgetInr >= 0 && data.defaultBudgetInr <= 10000000))
+        && (!('primaryUsage' in data) || (data.primaryUsage is string && data.primaryUsage.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedProduct(data, userId) {
+      return data.keys().hasAll(['userId', 'productId', 'productTitle', 'brand', 'priceInr', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'productId', 'productTitle', 'brand', 'priceInr', 'createdAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId == userId && data.userId == request.auth.uid
+        && isValidId(data.productId)
+        && data.productTitle is string && data.productTitle.size() >= 1 && data.productTitle.size() <= 200
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 10000000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPCBuild(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'totalPriceInr', 'estimatedWattage', 'compatibilityStatus', 'components', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'totalPriceInr', 'estimatedWattage', 'compatibilityStatus', 'components', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.totalPriceInr is number && data.totalPriceInr >= 0 && data.totalPriceInr <= 50000000
+        && data.estimatedWattage is number && data.estimatedWattage >= 0 && data.estimatedWattage <= 5000
+        && data.compatibilityStatus is string && data.compatibilityStatus.size() <= 32
+        && data.compatibilityStatus in ['COMPATIBLE', 'WARNING', 'INCOMPATIBLE']
+        && data.components is map && data.components.size() <= 12
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogProduct(data) {
+      return data.keys().hasAll(['sku', 'title', 'brand', 'category', 'modelNumber', 'priceInr', 'updatedAt'])
+        && data.keys().hasOnly(['sku', 'title', 'brand', 'category', 'modelNumber', 'priceInr', 'updatedAt'])
+        && data.sku is string && data.sku.size() >= 2 && data.sku.size() <= 64
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.modelNumber is string && data.modelNumber.size() >= 2 && data.modelNumber.size() <= 100
+        && data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 50000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.keys().hasAll(['budgetWeight', 'performanceWeight', 'specsWeight', 'availabilityWeight', 'valueWeight', 'preferenceWeight', 'amazonAffiliateEnabled', 'updatedAt'])
+        && data.keys().hasOnly(['budgetWeight', 'performanceWeight', 'specsWeight', 'availabilityWeight', 'valueWeight', 'preferenceWeight', 'amazonAffiliateEnabled', 'updatedAt'])
+        && data.budgetWeight is number && data.budgetWeight >= 0 && data.budgetWeight <= 100
+        && data.performanceWeight is number && data.performanceWeight >= 0 && data.performanceWeight <= 100
+        && data.specsWeight is number && data.specsWeight >= 0 && data.specsWeight <= 100
+        && data.availabilityWeight is number && data.availabilityWeight >= 0 && data.availabilityWeight <= 100
+        && data.valueWeight is number && data.valueWeight >= 0 && data.valueWeight <= 100
+        && data.preferenceWeight is number && data.preferenceWeight >= 0 && data.preferenceWeight <= 100
+        && data.amazonAffiliateEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Private User Profiles (PII Isolated; zero DB lookups in list)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultBudgetInr', 'primaryUsage', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Saved Products Subcollection (Master Gate enforced; zero DB lookups in list)
+      match /savedProducts/{savedId} {
+        allow get: if isValidId(userId) && isValidId(savedId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(savedId)
+          && isOwner(userId)
+          && isValidSavedProduct(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(savedId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    // Custom PC Builds (zero DB lookups in list)
+    match /pcBuilds/{buildId} {
+      allow get: if isValidId(buildId) && (existing().isPublic == true || isOwner(existing().ownerId) || isAdmin());
+      allow list: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isBootstrappedAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(buildId)
+        && isValidPCBuild(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(buildId)
+        && isValidPCBuild(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'totalPriceInr', 'estimatedWattage', 'compatibilityStatus', 'components', 'isPublic', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(buildId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // Catalog Products (Public read, Admin-only write)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.sku is string;
+      allow create: if isValidId(productId)
+        && isValidCatalogProduct(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(productId)
+        && isValidCatalogProduct(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'brand', 'category', 'modelNumber', 'priceInr', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Public Non-Secret Settings (Weights & Feature Switches)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && isValidAdminConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(settingId)
+        && isValidAdminConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['budgetWeight', 'performanceWeight', 'specsWeight', 'availabilityWeight', 'valueWeight', 'preferenceWeight', 'amazonAffiliateEnabled', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Trusted Admin Roster (Read-only for admins; never client-writable)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}

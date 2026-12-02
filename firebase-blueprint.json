@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and preferences",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "defaultBudgetInr": {
+          "type": "number"
+        },
+        "primaryUsage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedProduct": {
+      "title": "SavedProduct",
+      "description": "Product saved to a user's wishlist",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "priceInr": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "productId", "productTitle", "brand", "priceInr", "createdAt"]
+    },
+    "PCBuild": {
+      "title": "PCBuild",
+      "description": "User-created custom PC build with compatibility summary",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "totalPriceInr": {
+          "type": "number"
+        },
+        "estimatedWattage": {
+          "type": "number"
+        },
+        "compatibilityStatus": {
+          "type": "string",
+          "enum": ["COMPATIBLE", "WARNING", "INCOMPATIBLE"]
+        },
+        "components": {
+          "type": "object"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "totalPriceInr",
+        "estimatedWattage",
+        "compatibilityStatus",
+        "components",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogProduct": {
+      "title": "CatalogProduct",
+      "description": "Admin-managed technology product record",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "modelNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "priceInr": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sku", "title", "brand", "category", "modelNumber", "priceInr", "updatedAt"]
+    },
+    "AdminConfig": {
+      "title": "AdminConfig",
+      "description": "Public non-secret recommendation weights and feature configuration",
+      "type": "object",
+      "properties": {
+        "budgetWeight": { "type": "number" },
+        "performanceWeight": { "type": "number" },
+        "specsWeight": { "type": "number" },
+        "availabilityWeight": { "type": "number" },
+        "valueWeight": { "type": "number" },
+        "preferenceWeight": { "type": "number" },
+        "amazonAffiliateEnabled": { "type": "boolean" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "budgetWeight",
+        "performanceWeight",
+        "specsWeight",
+        "availabilityWeight",
+        "valueWeight",
+        "preferenceWeight",
+        "amazonAffiliateEnabled",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator roster record",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents restricted to owner or admin."
+    },
+    "/users/{userId}/savedProducts/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedProduct" },
+      "description": "User wishlist saved products subcollection."
+    },
+    "/pcBuilds/{buildId}": {
+      "schema": { "$ref": "#/entities/PCBuild" },
+      "description": "Saved custom PC builds readable by owner or public share."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogProduct" },
+      "description": "Admin-managed catalog product documents."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminConfig" },
+      "description": "Non-secret recommendation weight and feature settings."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin user roster."
+    }
+  }
+}

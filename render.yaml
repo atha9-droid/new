@@ -1,0 +1,57 @@
+services:
+  - type: web
+    name: zanfest-api
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npx tsx server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AMAZON_ASSOCIATE_TAG
+        value: zannyfiesta09-21
+      - key: AMAZON_MARKETPLACE
+        value: www.amazon.in
+      - key: AMAZON_AFFILIATE_ENABLED
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: ADMIN_PASSCODE
+        sync: false
+      - key: AMAZON_CREATORS_ACCESS_KEY
+        sync: false
+      - key: AMAZON_CREATORS_SECRET_KEY
+        sync: false
+      - key: FLIPKART_AFFILIATE_ID
+        sync: false
+      - key: FLIPKART_AFFILIATE_TOKEN
+        sync: false
+
+  - type: worker
+    name: zanfest-price-sync-worker
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npx tsx server/jobs/syncWorker.ts
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AMAZON_ASSOCIATE_TAG
+        value: zannyfiesta09-21
+      - key: AMAZON_CREATORS_ACCESS_KEY
+        sync: false
+      - key: AMAZON_CREATORS_SECRET_KEY
+        sync: false
+      - key: FLIPKART_AFFILIATE_ID
+        sync: false
+      - key: FLIPKART_AFFILIATE_TOKEN
+        sync: false

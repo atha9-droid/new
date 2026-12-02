@@ -1,0 +1,6 @@
+{
+  "name": "ZanFest",
+  "description": "Discover. Compare. Build. Upgrade. Your ultimate destination for smarter technology choices in India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
